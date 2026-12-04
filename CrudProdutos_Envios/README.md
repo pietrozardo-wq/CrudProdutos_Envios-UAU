@@ -16,4 +16,4 @@ O sistema cadastra, lista, altera e exclui produtos (Código, descrição, preç
 
 ## Autor
 
-Pietro Zardo
+Pietro Zardo - (https://github.com/pietrozardo-wq)   (https://github.com/pietrozardo-wq/CrudProdutos_Envios/tree/main/CrudProdutos_Envios)
