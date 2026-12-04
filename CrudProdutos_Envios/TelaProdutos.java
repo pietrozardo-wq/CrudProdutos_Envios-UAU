@@ -1,10 +1,15 @@
+
 import java.awt.Font;
 import java.sql.SQLException;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
+// Classe responsável pela tela de cadastro e gerenciamento de produtos.
+// JFrame permite criar uma janela gráfica.
 public class TelaProdutos extends JFrame {
+
+    // Título e campos de texto da tela.
     private final JLabel lblTitulo = new JLabel("Cadastro de Produtos - Empresa A");
     private final JLabel lblCodigo = new JLabel("Código:");
     private final JTextField txtCodigo = new JTextField();
@@ -14,31 +19,59 @@ public class TelaProdutos extends JFrame {
     private final JTextField txtPreco = new JTextField();
     private final JLabel lblEstoque = new JLabel("Estoque:");
     private final JTextField txtEstoque = new JTextField();
+
+    // Botões responsáveis pelas operações do sistema.
     private final JButton btnSalvar = new JButton("Salvar");
     private final JButton btnAlterar = new JButton("Alterar");
     private final JButton btnExcluir = new JButton("Excluir");
     private final JButton btnLimpar = new JButton("Limpar");
 
+    // Nomes das colunas que aparecem na tabela.
     private final String[] colunas = {"ID", "Código", "Descrição", "Preço", "Estoque"};
+
+    // Modelo que organiza os dados exibidos na tabela.
     private final DefaultTableModel modelo = new DefaultTableModel(colunas, 0) {
+
+        // Impede que o usuário edite diretamente as células da tabela.
         @Override
         public boolean isCellEditable(int linha, int coluna) {
             return false;
         }
     };
+
+    // Tabela que mostra os produtos cadastrados.
     private final JTable tabela = new JTable(modelo);
+
+    // Permite rolar a tabela quando necessário.
     private final JScrollPane rolagem = new JScrollPane(tabela);
+
+    // Objeto DAO responsável por executar operações no banco de dados.
     private final ProdutoDAO dao = new ProdutoDAO();
+
+    // Guarda o ID do produto selecionado na tabela.
+    // Zero significa que nenhum produto está selecionado.
     private int idSelecionado = 0;
 
+    // Construtor: configura e monta a janela.
     public TelaProdutos() {
+
+        // Define título, tamanho e posição da janela.
         setTitle("Cadastro de Produtos");
         setSize(640, 430);
+
+        // Usa posicionamento manual dos componentes.
         setLayout(null);
+
+        // Centraliza a janela na tela.
         setLocationRelativeTo(null);
+
+        // Encerra o programa ao fechar a janela.
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
+        // Configura a fonte do título.
         lblTitulo.setFont(new Font("SansSerif", Font.BOLD, 16));
+
+        // Define a posição e o tamanho dos componentes.
         lblTitulo.setBounds(20, 15, 590, 25);
         lblCodigo.setBounds(20, 55, 90, 25);
         txtCodigo.setBounds(110, 55, 120, 25);
@@ -54,30 +87,44 @@ public class TelaProdutos extends JFrame {
         btnLimpar.setBounds(350, 130, 100, 30);
         rolagem.setBounds(20, 175, 580, 185);
 
+        // Adiciona os componentes à janela.
         add(lblTitulo); add(lblCodigo); add(txtCodigo); add(lblDescricao); add(txtDescricao);
         add(lblPreco); add(txtPreco); add(lblEstoque); add(txtEstoque);
         add(btnSalvar); add(btnAlterar); add(btnExcluir); add(btnLimpar); add(rolagem);
 
+        // Define a largura de cada coluna da tabela.
         tabela.getColumnModel().getColumn(0).setPreferredWidth(40);
         tabela.getColumnModel().getColumn(1).setPreferredWidth(80);
         tabela.getColumnModel().getColumn(2).setPreferredWidth(270);
         tabela.getColumnModel().getColumn(3).setPreferredWidth(80);
         tabela.getColumnModel().getColumn(4).setPreferredWidth(70);
 
+        // Define o que acontece quando cada botão é clicado.
         btnSalvar.addActionListener(e -> salvar());
         btnAlterar.addActionListener(e -> alterar());
         btnExcluir.addActionListener(e -> excluir());
         btnLimpar.addActionListener(e -> limpar());
+
+        // Quando uma linha da tabela é selecionada,
+        // chama o método que carrega seus dados nos campos.
         tabela.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) selecionar();
         });
+
+        // Carrega os produtos do banco de dados ao abrir a tela.
         carregarTabela();
     }
 
+    // Busca os produtos no banco e mostra na tabela.
     private void carregarTabela() {
         try {
+            // Limpa as linhas atuais da tabela.
             modelo.setRowCount(0);
+
+            // Solicita ao DAO a lista de produtos.
             List<Produto> produtos = dao.listar();
+
+            // Percorre a lista e adiciona cada produto à tabela.
             for (Produto p : produtos) {
                 modelo.addRow(new Object[] {
                     p.getId(), p.getCodigo(), p.getDescricao(),
@@ -85,107 +132,177 @@ public class TelaProdutos extends JFrame {
                 });
             }
         } catch (SQLException e) {
+            // Mostra uma mensagem caso ocorra erro no banco.
             mostrarErro(e);
         }
     }
 
+    // Carrega os dados do produto selecionado nos campos de texto.
     private void selecionar() {
         int linha = tabela.getSelectedRow();
+
+        // Verifica se uma linha foi realmente selecionada.
         if (linha >= 0) {
+
+            // Guarda o ID do produto selecionado.
             idSelecionado = (int) modelo.getValueAt(linha, 0);
+
+            // Preenche os campos com os dados da tabela.
             txtCodigo.setText(modelo.getValueAt(linha, 1).toString());
+
+            // Impede a alteração do código durante a edição.
             txtCodigo.setEditable(false);
+
             txtDescricao.setText(modelo.getValueAt(linha, 2).toString());
             txtPreco.setText(modelo.getValueAt(linha, 3).toString());
             txtEstoque.setText(modelo.getValueAt(linha, 4).toString());
         }
     }
 
+    // Lê os campos, valida os dados e cria um objeto Produto.
     private Produto lerCampos() {
         String codigo = txtCodigo.getText().trim();
         String descricao = txtDescricao.getText().trim();
+
         try {
+            // Converte o preço para número decimal.
+            // Também aceita vírgula como separador decimal.
             double preco = Double.parseDouble(txtPreco.getText().trim().replace(",", "."));
+
+            // Converte o estoque para número inteiro.
             int estoque = Integer.parseInt(txtEstoque.getText().trim());
+
+            // Verifica se os dados estão preenchidos e dentro dos limites.
             if (codigo.isEmpty() || codigo.length() > 10 || descricao.isEmpty()
                     || descricao.length() > 100 || preco < 0 || estoque < 0) {
+
                 JOptionPane.showMessageDialog(this,
                     "Informe código (até 10 caracteres), descrição (até 100), preço e estoque válidos.");
+
                 return null;
             }
+
+            // Cria e retorna um objeto Produto com os dados informados.
             return new Produto(idSelecionado, codigo, descricao, preco, estoque);
+
         } catch (NumberFormatException e) {
+            // Exibe mensagem se preço ou estoque não forem números válidos.
             JOptionPane.showMessageDialog(this, "Preço e estoque devem ser números válidos.");
             return null;
         }
     }
 
+    // Cadastra um novo produto no banco de dados.
     private void salvar() {
+
+        // Impede cadastrar enquanto um produto estiver selecionado.
         if (idSelecionado != 0) {
             JOptionPane.showMessageDialog(this, "Clique em Limpar antes de cadastrar um novo produto.");
             return;
         }
+
+        // Lê e valida os dados digitados.
         Produto p = lerCampos();
+
+        // Se os dados forem inválidos, interrompe o cadastro.
         if (p == null) return;
+
         try {
+            // Solicita ao DAO que insira o produto no banco.
             dao.inserir(p);
+
+            // Atualiza a tabela e limpa os campos.
             carregarTabela();
             limpar();
+
         } catch (SQLException e) {
             mostrarErro(e);
         }
     }
 
+    // Altera os dados de um produto já cadastrado.
     private void alterar() {
+
+        // Verifica se existe um produto selecionado.
         if (idSelecionado == 0) {
             JOptionPane.showMessageDialog(this, "Selecione um produto na tabela.");
             return;
         }
+
+        // Lê e valida os novos dados.
         Produto p = lerCampos();
         if (p == null) return;
+
         try {
+            // Solicita ao DAO que atualize o produto.
+            // Se retornar um valor maior que zero, houve alteração.
             if (dao.atualizar(p) > 0) carregarTabela();
             else JOptionPane.showMessageDialog(this, "Produto não encontrado.");
+
             limpar();
+
         } catch (SQLException e) {
             mostrarErro(e);
         }
     }
 
+    // Exclui um produto selecionado.
     private void excluir() {
+
+        // Verifica se existe um produto selecionado.
         if (idSelecionado == 0) {
             JOptionPane.showMessageDialog(this, "Selecione um produto na tabela.");
             return;
         }
+
+        // Pede confirmação antes de excluir.
         int resposta = JOptionPane.showConfirmDialog(this,
             "Excluir o produto " + txtCodigo.getText() + "?", "Confirmar", JOptionPane.YES_NO_OPTION);
+
+        // Só executa a exclusão se o usuário confirmar.
         if (resposta == JOptionPane.YES_OPTION) {
             try {
+                // Solicita ao DAO que exclua o produto pelo ID.
                 if (dao.excluir(idSelecionado) > 0) carregarTabela();
                 else JOptionPane.showMessageDialog(this, "Produto não encontrado.");
+
                 limpar();
+
             } catch (SQLException e) {
                 mostrarErro(e);
             }
         }
     }
 
+    // Limpa os campos e remove a seleção da tabela.
     private void limpar() {
         idSelecionado = 0;
+
+        // Permite digitar novamente o código.
         txtCodigo.setEditable(true);
+
+        // Apaga o conteúdo dos campos.
         txtCodigo.setText("");
         txtDescricao.setText("");
         txtPreco.setText("");
         txtEstoque.setText("");
+
+        // Desmarca a linha selecionada.
         tabela.clearSelection();
+
+        // Coloca o cursor no campo Código.
         txtCodigo.requestFocus();
     }
 
+    // Exibe uma janela com a mensagem de erro do banco de dados.
     private void mostrarErro(SQLException e) {
         JOptionPane.showMessageDialog(this, "Erro no banco de dados:\n" + e.getMessage());
     }
 
+    // Ponto inicial do programa.
     public static void main(String[] args) {
+
+        // Inicia a interface gráfica na fila de eventos do Swing.
         SwingUtilities.invokeLater(() -> new TelaProdutos().setVisible(true));
     }
 }
