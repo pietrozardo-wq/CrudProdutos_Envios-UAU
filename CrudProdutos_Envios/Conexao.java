@@ -1,25 +1,22 @@
-
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-
-// Classe responsável por realizar a conexão com o banco de dados MySQL.
+import java.util.Properties;
 public class Conexao {
-
-    // Endereço do banco de dados e nome do banco que será utilizado.
-    private static final String URL = "jdbc:mysql://localhost:3306/empresa_a";
-
-    // Usuário utilizado para acessar o banco de dados.
-    private static final String USUARIO = "root";
-
-    // Senha utilizada para acessar o banco de dados.
-    private static final String SENHA = "root";
-
-    // Método responsável por estabelecer a conexão com o banco de dados.
-    public static Connection getConexao() throws SQLException {
-
-        // Utiliza o DriverManager para conectar o Java ao MySQL.
-        // Retorna uma conexão que poderá ser utilizada pelas outras classes.
-        return DriverManager.getConnection(URL, USUARIO, SENHA);
-    }
+ // Abre uma conexão usando os dados do arquivo db.properties
+ public static Connection getConexao() throws SQLException {
+ Properties config = new Properties();
+ try (FileInputStream arquivo = new FileInputStream("db.properties")) {
+ config.load(arquivo);
+ } catch (IOException e) {
+ throw new SQLException(
+ "Arquivo db.properties não encontrado na pasta do projeto.");
+ }
+ return DriverManager.getConnection(
+ config.getProperty("url"),
+ config.getProperty("usuario"),
+ config.getProperty("senha"));
+ }
 }
